@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Contest {
+  contest_id String   @id
+  title      String
+  start_time DateTime
+  type       String   // ABC, ARC, AGC, etc.
+  problems   Problem[]
+}
+
+model Problem {
+  problem_id String   @id
+  contest_id String
+  index      String   // A, B, C...
+  title      String
+  url        String
+  difficulty Int?     // optional; from AtCoder Problems
+
+  contest Contest @relation(fields: [contest_id], references: [contest_id])
+  records StudyRecord[]
+  submissions SubmissionSummary[]
+}
+
+model User {
+  user_id      String  @id
+  display_name String
+  created_at   DateTime @default(now())
+  records      StudyRecord[]
+  submissions  SubmissionSummary[]
+}
+
+model SubmissionSummary {
+  id                Int      @id @default(autoincrement())
+  user_id           String
+  problem_id        String
+  result            String   // AC, WA, etc.
+  last_submitted_at DateTime?
+  last_language     String?
+  updated_at        DateTime @updatedAt
+
+  user    User    @relation(fields: [user_id], references: [user_id])
+  problem Problem @relation(fields: [problem_id], references: [problem_id])
+
+  @@unique([user_id, problem_id])
+}
+
+model StudyRecord {
+  id              Int      @id @default(autoincrement())
+  user_id         String
+  problem_id      String
+  study_status    String   // NOT_STARTED, IN_PROGRESS, SOLVED, LEARNED, NEEDS_REVIEW
+  memo            String   @default("")
+  tags            String   @default("[]")
+  time_spent_min  Int?     // minutes
+  stuck_reason    String?  // enum-like text
+  next_review_date DateTime?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  user    User    @relation(fields: [user_id], references: [user_id])
+  problem Problem @relation(fields: [problem_id], references: [problem_id])
+
+  @@unique([user_id, problem_id])
+}
